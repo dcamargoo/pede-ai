@@ -32,7 +32,8 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    @Operation(summary = "Cria um pedido")
+    @Operation(summary = "Cria um pedido",
+            description = "O header opcional Idempotency-Key evita pedidos duplicados: repetir a mesma chave devolve o pedido já criado")
     @ApiResponse(responseCode = "201", description = "Pedido criado")
     @ApiResponse(responseCode = "400", description = "Dados inválidos")
     @ApiResponse(responseCode = "401", description = "Token ausente, inválido ou expirado")
@@ -41,8 +42,9 @@ public class OrderController {
     @ApiResponse(responseCode = "422", description = "Item indisponível ou repetido no pedido")
     @PostMapping
     public ResponseEntity<OrderResponseDTO> create(@Valid @RequestBody OrderRequestDTO request,
-                                                   @AuthenticationPrincipal User customer) {
-        OrderResponseDTO response = orderService.createOrder(request, customer);
+                                                   @AuthenticationPrincipal User customer,
+                                                   @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        OrderResponseDTO response = orderService.createOrder(request, customer, idempotencyKey);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

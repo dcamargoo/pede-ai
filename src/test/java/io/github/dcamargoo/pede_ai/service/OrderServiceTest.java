@@ -293,7 +293,7 @@ class OrderServiceTest {
             when(menuItemRepository.findById(3L)).thenReturn(Optional.of(soda));
             when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-            OrderResponseDTO response = orderService.createOrder(request, customer);
+            OrderResponseDTO response = orderService.createOrder(request, customer, null);
 
             assertThat(response.total()).isEqualByComparingTo("71.00");
             assertThat(response.notes()).isEqualTo("Sem cebola");
@@ -312,12 +312,41 @@ class OrderServiceTest {
         }
 
         @Test
+        void shouldReturnExistingOrder_whenIdempotencyKeyWasAlreadyUsed() {
+            Order existingOrder = buildOrder(OrderStatus.RECEIVED);
+            OrderRequestDTO request = new OrderRequestDTO(null, List.of(new OrderItemRequestDTO(1L, 1)));
+            when(orderRepository.findByCustomerIdAndIdempotencyKey(1L, "chave-1"))
+                    .thenReturn(Optional.of(existingOrder));
+
+            OrderResponseDTO response = orderService.createOrder(request, customer, "chave-1");
+
+            assertThat(response.customerId()).isEqualTo(1L);
+            verify(orderRepository, never()).save(any());
+        }
+
+        @Test
+        void shouldSaveIdempotencyKeyInOrder_whenKeyIsNew() {
+            MenuItem burger = buildMenuItem(1L, "Hambúrguer", "32.00", true);
+            OrderRequestDTO request = new OrderRequestDTO(null, List.of(new OrderItemRequestDTO(1L, 1)));
+            when(orderRepository.findByCustomerIdAndIdempotencyKey(1L, "chave-1"))
+                    .thenReturn(Optional.empty());
+            when(menuItemRepository.findById(1L)).thenReturn(Optional.of(burger));
+            when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+            orderService.createOrder(request, customer, "chave-1");
+
+            ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
+            verify(orderRepository).save(orderCaptor.capture());
+            assertThat(orderCaptor.getValue().getIdempotencyKey()).isEqualTo("chave-1");
+        }
+
+        @Test
         void shouldThrowResourceNotFoundException_whenMenuItemDoesNotExist() {
             OrderRequestDTO request = new OrderRequestDTO(null, List.of(new OrderItemRequestDTO(99L, 1)));
             when(menuItemRepository.findById(99L)).thenReturn(Optional.empty());
 
             ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class,
-                    () -> orderService.createOrder(request, customer));
+                    () -> orderService.createOrder(request, customer, null));
 
             assertThat(exception.getMessage()).contains("99");
             verify(orderRepository, never()).save(any());
@@ -330,7 +359,7 @@ class OrderServiceTest {
             when(menuItemRepository.findById(1L)).thenReturn(Optional.of(burger));
 
             BusinessRuleException exception = assertThrows(BusinessRuleException.class,
-                    () -> orderService.createOrder(request, customer));
+                    () -> orderService.createOrder(request, customer, null));
 
             assertThat(exception.getMessage()).contains("Hambúrguer");
             verify(orderRepository, never()).save(any());
@@ -343,7 +372,7 @@ class OrderServiceTest {
                     new OrderItemRequestDTO(1L, 1)));
 
             BusinessRuleException exception = assertThrows(BusinessRuleException.class,
-                    () -> orderService.createOrder(request, customer));
+                    () -> orderService.createOrder(request, customer, null));
 
             assertThat(exception.getMessage()).contains("mais de uma vez");
             verify(menuItemRepository, never()).findById(any());

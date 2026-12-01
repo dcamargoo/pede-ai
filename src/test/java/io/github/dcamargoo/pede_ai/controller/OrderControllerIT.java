@@ -50,6 +50,98 @@ class OrderControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void shouldCreateOnlyOneOrder_whenSameIdempotencyKeyIsSentTwice() throws Exception {
+        User customer = createCustomer("marina@email.com");
+        Category category = createCategory("Lanches");
+        MenuItem burger = createMenuItem("Hambúrguer", "32.00", true, category);
+        String requestBody = """
+                {
+                  "items": [
+                    { "menuItemId": %d, "quantity": 1 }
+                  ]
+                }
+                """.formatted(burger.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", bearerToken(customer))
+                        .header("Idempotency-Key", "chave-123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated());
+
+        Long firstOrderId = orderRepository.findAll().get(0).getId();
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", bearerToken(customer))
+                        .header("Idempotency-Key", "chave-123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(firstOrderId));
+
+        assertThat(orderRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldCreateTwoOrders_whenIdempotencyKeysAreDifferent() throws Exception {
+        User customer = createCustomer("marina@email.com");
+        Category category = createCategory("Lanches");
+        MenuItem burger = createMenuItem("Hambúrguer", "32.00", true, category);
+        String requestBody = """
+                {
+                  "items": [
+                    { "menuItemId": %d, "quantity": 1 }
+                  ]
+                }
+                """.formatted(burger.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", bearerToken(customer))
+                        .header("Idempotency-Key", "chave-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", bearerToken(customer))
+                        .header("Idempotency-Key", "chave-2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated());
+
+        assertThat(orderRepository.count()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldCreateOrdersForEachCustomer_whenIdempotencyKeyIsTheSame() throws Exception {
+        User marina = createCustomer("marina@email.com");
+        User joao = createCustomer("joao@email.com");
+        Category category = createCategory("Lanches");
+        MenuItem burger = createMenuItem("Hambúrguer", "32.00", true, category);
+        String requestBody = """
+                {
+                  "items": [
+                    { "menuItemId": %d, "quantity": 1 }
+                  ]
+                }
+                """.formatted(burger.getId());
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", bearerToken(marina))
+                        .header("Idempotency-Key", "chave-123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", bearerToken(joao))
+                        .header("Idempotency-Key", "chave-123")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated());
+
+        assertThat(orderRepository.count()).isEqualTo(2);
+    }
+
+    @Test
     void shouldReturnBadRequest_whenOrderHasNoItems() throws Exception {
         User customer = createCustomer("marina@email.com");
         String requestBody = """

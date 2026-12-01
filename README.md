@@ -91,6 +91,7 @@ src/main/java/io/github/dcamargoo/pede_ai
 - **Limite de tentativas de login:** cada IP pode tentar o login 5 vezes por minuto. Depois disso, a API devolve 429, o que dificulta ataques de força bruta.
 - **N+1 resolvido com `@EntityGraph`:** como os relacionamentos são `LAZY`, listar o cardápio fazia 1 consulta para os itens e mais 1 para cada categoria, e buscar um pedido fazia uma consulta para cada item. Com o `@EntityGraph`, o Hibernate traz tudo junto em 1 consulta só (verificado no log do SQL).
 - **Paginação nas listas de pedidos:** `GET /orders` e `GET /orders/me` devolvem páginas de 20 itens por padrão, do pedido mais novo para o mais antigo. O tamanho máximo é 100 (um valor maior é reduzido para 100) e um campo de ordenação inexistente devolve 400. A resposta usa um `PageResponseDTO` próprio, para o formato da API não depender do `Page` do Spring.
+- **Idempotência na criação de pedidos:** o `POST /orders` aceita o header opcional `Idempotency-Key` (ex.: um UUID gerado pelo cliente). Se a mesma chave chegar de novo, a API devolve o pedido que já foi criado em vez de criar outro, o que protege contra duplo clique e retentativas. A chave é única por cliente (constraint `UNIQUE` no banco). Se duas requisições com a mesma chave chegarem ao mesmo tempo, o banco barra a segunda e a API devolve 409.
 
 ## Como executar
 
@@ -291,6 +292,7 @@ Todos os erros devolvem a mesma estrutura. A lista `fields` só aparece nos erro
 - [x] Limite de tentativas de login (rate limiting)
 - [x] Desempenho: correção de N+1 e paginação
 - [x] Documentação com Swagger / OpenAPI
+- [x] Idempotência na criação de pedidos
 - [ ] Docker Compose, CI com GitHub Actions e deploy na AWS
 
 ## Autor

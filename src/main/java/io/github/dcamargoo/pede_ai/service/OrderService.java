@@ -21,6 +21,7 @@ import io.github.dcamargoo.pede_ai.dto.PageResponseDTO;
 import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Slf4j
@@ -37,12 +38,22 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponseDTO createOrder(OrderRequestDTO request, User customer) {
+    public OrderResponseDTO createOrder(OrderRequestDTO request, User customer, String idempotencyKey) {
+
+        if (idempotencyKey != null) {
+            Optional<Order> existingOrder = orderRepository
+                    .findByCustomerIdAndIdempotencyKey(customer.getId(), idempotencyKey);
+            if (existingOrder.isPresent()) {
+                log.info("Chave de idempotência repetida, devolvendo o pedido {}", existingOrder.get().getId());
+                return toResponse(existingOrder.get());
+            }
+        }
 
         validateNoDuplicateItems(request.items());
 
         Order order = new Order();
         order.setCustomer(customer);
+        order.setIdempotencyKey(idempotencyKey);
         order.setNotes(request.notes());
 
         for (OrderItemRequestDTO itemRequest : request.items()) {

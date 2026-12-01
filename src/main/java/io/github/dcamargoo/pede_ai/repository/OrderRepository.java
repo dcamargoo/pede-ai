@@ -15,6 +15,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = {"items", "items.menuItem"})
     Optional<Order> findWithItemsById(Long id);
 
+    @EntityGraph(attributePaths = {"items", "items.menuItem"})
+    Optional<Order> findByCustomerIdAndIdempotencyKey(Long customerId, String idempotencyKey);
+
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
     Page<Order> findByCustomerId(Long customerId, Pageable pageable);
 }
