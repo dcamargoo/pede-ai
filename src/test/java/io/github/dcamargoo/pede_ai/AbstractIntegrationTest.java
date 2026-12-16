@@ -23,7 +23,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.math.BigDecimal;
 
-@SpringBootTest
+@SpringBootTest(properties = "jwt.secret=kelYIKpmWrxa4ndrA+Qma52b8gyLl/P3SkyiSIt81XM=")
 @AutoConfigureMockMvc
 public abstract class AbstractIntegrationTest {
 

@@ -97,9 +97,10 @@ src/main/java/io/github/dcamargoo/pede_ai
 
 ### Pré-requisitos
 
-- Java 21
-- PostgreSQL 16
-- Docker (apenas para rodar os testes de integração)
+- Docker e Docker Compose (para rodar a aplicação com um comando só)
+- Java 21 e PostgreSQL 16 (só se você quiser rodar sem o Docker)
+
+O Docker também é necessário para os testes de integração, porque eles usam o Testcontainers.
 
 ### 1. Clone o repositório
 
@@ -108,22 +109,60 @@ git clone https://github.com/dcamargoo/pede-ai.git
 cd pede-ai
 ```
 
-### 2. Crie o banco de dados
+### 2. Crie o arquivo `.env`
 
-```sql
-CREATE USER pedeai WITH PASSWORD 'pedeai';
-CREATE DATABASE pedeai OWNER pedeai;
-```
-
-### 3. Rode a aplicação
+A aplicação não tem mais usuário, senha nem chave padrão no código, então essas variáveis precisam existir. Copie o arquivo de exemplo:
 
 ```bash
+cp .env.example .env
+```
+
+Depois abra o `.env` e troque os valores:
+
+- `DB_USERNAME` e `DB_PASSWORD`: usuário e senha do PostgreSQL. No Docker, o banco é criado com esses valores.
+- `JWT_SECRET`: a chave que assina os tokens. Ela precisa estar em Base64, e dá para gerar uma assim:
+
+```bash
+openssl rand -base64 32
+```
+
+O `.env` está no `.gitignore`, então ele não vai para o GitHub.
+
+### 3. Rode com Docker
+
+```bash
+docker compose up --build
+```
+
+Esse comando sobe a API e o PostgreSQL juntos. O Flyway cria as tabelas automaticamente ao iniciar, e a API fica disponível em `http://localhost:8080/api/v1`.
+
+Para parar, use `docker compose down`. Os dados do banco ficam guardados em um volume, então continuam lá na próxima vez. Para apagar tudo e começar do zero:
+
+```bash
+docker compose down -v
+```
+
+Se você mudar o usuário ou a senha no `.env` depois da primeira vez, rode o comando acima também. O PostgreSQL só cria o usuário quando o volume está vazio.
+
+### Rodando sem Docker
+
+Se preferir rodar pela IDE ou pelo terminal, você precisa de um PostgreSQL 16 instalado e de um banco criado com os mesmos valores do `.env`:
+
+```sql
+CREATE USER seu_usuario WITH PASSWORD 'sua_senha';
+CREATE DATABASE pedeai OWNER seu_usuario;
+```
+
+Depois defina as três variáveis (no terminal com `export`, ou na configuração de execução da IDE) e rode:
+
+```bash
+export DB_USERNAME=seu_usuario
+export DB_PASSWORD=sua_senha
+export JWT_SECRET=sua_chave_em_base64
 ./mvnw spring-boot:run
 ```
 
-O Flyway cria as tabelas automaticamente ao iniciar. A API fica disponível em `http://localhost:8080/api/v1`.
-
-A conexão com o banco pode ser alterada pelas variáveis de ambiente `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`. A chave que assina os tokens vem da variável `JWT_SECRET`.
+Por padrão ele conecta em `localhost:5432`. Para usar outro endereço, defina também a variável `DB_URL`.
 
 ### 4. Usuário do restaurante
 
@@ -135,7 +174,7 @@ O Flyway cria um usuário do restaurante para testes locais:
 
 Os clientes são criados pelo `POST /api/v1/users`.
 
-> ⚠️ A chave padrão do JWT e a senha acima servem **apenas para desenvolvimento**. Em produção, defina a variável `JWT_SECRET` e troque a senha do restaurante.
+> ⚠️ A senha acima serve **apenas para desenvolvimento**. Em produção, use um `JWT_SECRET` só seu e troque a senha do restaurante.
 
 ## Testes
 
@@ -147,8 +186,8 @@ Esse comando roda todos os testes e gera o relatório de cobertura em `target/si
 
 | Tipo | Quantidade | O que testa |
 |---|---|---|
-| Unitários | 57 | As regras de negócio da camada de service, usando Mockito para isolar os repositories |
-| Integração | 37 | O fluxo completo (HTTP → segurança → controller → service → banco) com MockMvc e um PostgreSQL real rodando no Docker via Testcontainers |
+| Unitários | 59 | As regras de negócio da camada de service, usando Mockito para isolar os repositories |
+| Integração | 40 | O fluxo completo (HTTP → segurança → controller → service → banco) com MockMvc e um PostgreSQL real rodando no Docker via Testcontainers |
 
 **Cobertura:** 93% das linhas e 97% dos branches no projeto todo, e 100% das linhas e dos branches na camada de service.
 
@@ -293,7 +332,8 @@ Todos os erros devolvem a mesma estrutura. A lista `fields` só aparece nos erro
 - [x] Desempenho: correção de N+1 e paginação
 - [x] Documentação com Swagger / OpenAPI
 - [x] Idempotência na criação de pedidos
-- [ ] Docker Compose, CI com GitHub Actions e deploy na AWS
+- [x] Docker e Docker Compose
+- [ ] CI com GitHub Actions e deploy na AWS
 
 ## Autor
 
