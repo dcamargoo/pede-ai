@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pede Aí — Gerenciar cardápio</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html">🍔 Pede Aí</a>
+        <nav id="nav"></nav>
+    </header>
+
+    <main class="container">
+        <h1>Gerenciar cardápio</h1>
+        <div id="message" class="message hidden"></div>
+
+        <div class="two-columns">
+            <section>
+                <form id="categoryForm" class="card form">
+                    <h2>Nova categoria</h2>
+                    <label for="categoryName">Nome</label>
+                    <input id="categoryName" type="text" maxlength="50" required>
+                    <button class="button" type="submit">Adicionar categoria</button>
+                </form>
+
+                <div class="card admin-list">
+                    <h2>Categorias</h2>
+                    <div id="categoryList" class="scroll-area"></div>
+                </div>
+            </section>
+
+            <section>
+                <form id="itemForm" class="card form">
+                    <h2 id="itemFormTitle">Novo item</h2>
+                    <label for="itemName">Nome</label>
+                    <input id="itemName" type="text" maxlength="100" required>
+                    <label for="itemDescription">Descrição (opcional)</label>
+                    <input id="itemDescription" type="text" maxlength="255">
+                    <label for="itemPrice">Preço (R$)</label>
+                    <input id="itemPrice" type="number" step="0.01" min="0.01" required>
+                    <label for="itemCategory">Categoria</label>
+                    <select id="itemCategory" required></select>
+                    <button id="itemSubmitButton" class="button" type="submit">Adicionar item</button>
+                    <button id="itemCancelButton" class="button secondary hidden" type="button">Cancelar edição</button>
+                </form>
+            </section>
+        </div>
+
+        <div class="card admin-list">
+            <h2>Itens do cardápio</h2>
+            <div id="itemList" class="scroll-area tall"></div>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/cardapio-admin.js"></script>
+</body>
+</html>

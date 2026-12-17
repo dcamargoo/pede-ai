@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pede Aí — Painel</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html">🍔 Pede Aí</a>
+        <nav id="nav"></nav>
+    </header>
+
+    <main class="container">
+        <h1>Painel do restaurante</h1>
+        <div id="message" class="message hidden"></div>
+
+        <div class="toolbar">
+            <label for="statusFilter">Status</label>
+            <select id="statusFilter">
+                <option value="">Todos</option>
+                <option value="RECEIVED">Recebido</option>
+                <option value="IN_PREPARATION">Em preparo</option>
+                <option value="OUT_FOR_DELIVERY">Saiu para entrega</option>
+                <option value="DELIVERED">Entregue</option>
+                <option value="CANCELLED">Cancelado</option>
+            </select>
+            <button id="refreshButton" class="button small secondary">Atualizar</button>
+        </div>
+
+        <div id="orders"></div>
+        <div id="pagination" class="pagination"></div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/painel.js"></script>
+</body>
+</html>
