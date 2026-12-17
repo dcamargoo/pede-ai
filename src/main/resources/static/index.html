@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pede Aí — Cardápio</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html">🍔 Pede Aí</a>
+        <nav id="nav"></nav>
+    </header>
+
+    <main class="container">
+        <div id="message" class="message hidden"></div>
+
+        <div class="layout">
+            <section>
+                <h1>Cardápio</h1>
+                <div id="categories" class="filters"></div>
+                <div id="items" class="grid"></div>
+            </section>
+
+            <aside class="card cart">
+                <h2>Seu pedido</h2>
+                <div id="cartItems"></div>
+                <p class="cart-total">Total: <strong id="cartTotal">R$ 0,00</strong></p>
+                <label for="notes">Observações</label>
+                <textarea id="notes" rows="2" maxlength="255" placeholder="Ex.: sem cebola"></textarea>
+                <button id="checkoutButton" class="button">Finalizar pedido</button>
+            </aside>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/cardapio.js"></script>
+</body>
+</html>

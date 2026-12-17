@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pede Aí — Entrar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html">🍔 Pede Aí</a>
+        <nav id="nav"></nav>
+    </header>
+
+    <main class="container">
+        <div id="message" class="message hidden"></div>
+
+        <div class="two-columns">
+            <form id="loginForm" class="card form">
+                <h2>Entrar</h2>
+                <label for="loginEmail">Email</label>
+                <input id="loginEmail" type="email" required>
+                <label for="loginPassword">Senha</label>
+                <input id="loginPassword" type="password" required>
+                <button class="button" type="submit">Entrar</button>
+            </form>
+
+            <form id="registerForm" class="card form">
+                <h2>Criar conta de cliente</h2>
+                <label for="registerName">Nome</label>
+                <input id="registerName" type="text" maxlength="100" required>
+                <label for="registerEmail">Email</label>
+                <input id="registerEmail" type="email" maxlength="150" required>
+                <label for="registerPassword">Senha (mínimo 8 caracteres)</label>
+                <input id="registerPassword" type="password" minlength="8" required>
+                <button class="button" type="submit">Cadastrar</button>
+            </form>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/login.js"></script>
+</body>
+</html>
