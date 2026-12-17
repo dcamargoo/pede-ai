@@ -2,9 +2,14 @@
 
 [![CI](https://github.com/dcamargoo/pede-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/dcamargoo/pede-ai/actions/workflows/ci.yml)
 
-API REST para gerenciar pedidos de delivery de um único restaurante, desenvolvida com **Java 21** e **Spring Boot 4**.
+API REST para gerenciar pedidos de delivery de um único restaurante, desenvolvida com **Java 21** e **Spring Boot 4**, junto com uma interface web simples (HTML, CSS e JavaScript puro) para usar o sistema pelo navegador.
 
-**Teste online:** [Swagger UI no Render](https://pede-ai-u4pm.onrender.com/swagger-ui.html)
+**Teste online:**
+
+- [Site no Render](https://pede-ai-u4pm.onrender.com/) (interface web)
+- [Swagger UI no Render](https://pede-ai-u4pm.onrender.com/swagger-ui.html) (documentação da API)
+
+Não sabe por onde começar? Veja o [passo a passo de como usar o site](#como-usar-o-site-passo-a-passo).
 
 > ⏳ O deploy usa o plano gratuito do Render. Se ninguém acessar por um tempo, a aplicação "dorme", e a primeira requisição pode levar cerca de 50 segundos para responder. Depois disso ela responde normalmente. O banco de dados gratuito também é apagado depois de 30 dias.
 
@@ -26,6 +31,7 @@ O **Pede Aí** resolve isso centralizando o cardápio e os pedidos em uma API:
 - Categorias do cardápio (criar, editar, remover e listar)
 - Itens do cardápio (criar, editar, remover, filtrar por categoria e disponibilidade, marcar como indisponível)
 - Pedidos (criar, listar com filtro por status, consultar detalhes, cancelar e avançar o status)
+- Interface web para o cliente (cardápio, carrinho, meus pedidos) e para o restaurante (painel de pedidos e gerenciamento do cardápio)
 - Limite de tentativas de login (5 por minuto por IP)
 - Respostas de erro padronizadas
 - Versionamento do banco de dados com Flyway
@@ -53,6 +59,7 @@ O **Pede Aí** resolve isso centralizando o cardápio e os pedidos em uma API:
 | Segurança | Spring Security, JWT (jjwt), BCrypt e Bucket4j |
 | Banco de dados | PostgreSQL 16 |
 | Migrations | Flyway |
+| Interface web | HTML, CSS e JavaScript puro (sem frameworks), servidos pelo próprio Spring |
 | Build | Maven |
 | Testes | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers |
 | Documentação | springdoc-openapi (Swagger UI) |
@@ -85,6 +92,26 @@ src/main/java/io/github/dcamargoo/pede_ai
 └── security     filtro JWT, geração do token e limite de tentativas de login
 ```
 
+A interface web fica na pasta `static`, e o Spring entrega esses arquivos sozinho:
+
+```
+src/main/resources/static
+├── index.html            cardápio e carrinho (cliente)
+├── login.html            entrar e criar conta
+├── pedidos.html          meus pedidos (cliente)
+├── painel.html           pedidos do restaurante
+├── cardapio-admin.html   gerenciar categorias e itens (restaurante)
+├── css/style.css         estilos de todas as páginas
+└── js
+    ├── api.js            chamadas à API e sessão (token)
+    ├── ui.js             funções usadas em várias páginas (menu, datas, preços)
+    ├── cardapio.js       lógica do cardápio e do carrinho
+    ├── login.js          lógica do login e do cadastro
+    ├── pedidos.js        lógica de "meus pedidos"
+    ├── painel.js         lógica do painel do restaurante
+    └── cardapio-admin.js lógica do gerenciamento do cardápio
+```
+
 ### Algumas decisões
 
 - **DTOs como records do Java:** as entidades nunca são devolvidas pela API. Assim, dados sensíveis, como a senha do usuário, nunca saem da aplicação.
@@ -98,6 +125,10 @@ src/main/java/io/github/dcamargoo/pede_ai
 - **Limite de tentativas de login:** cada IP pode tentar o login 5 vezes por minuto. Depois disso, a API devolve 429, o que dificulta ataques de força bruta.
 - **N+1 resolvido com `@EntityGraph`:** como os relacionamentos são `LAZY`, listar o cardápio fazia 1 consulta para os itens e mais 1 para cada categoria, e buscar um pedido fazia uma consulta para cada item. Com o `@EntityGraph`, o Hibernate traz tudo junto em 1 consulta só (verificado no log do SQL).
 - **Paginação nas listas de pedidos:** `GET /orders` e `GET /orders/me` devolvem páginas de 20 itens por padrão, do pedido mais novo para o mais antigo. O tamanho máximo é 100 (um valor maior é reduzido para 100) e um campo de ordenação inexistente devolve 400. A resposta usa um `PageResponseDTO` próprio, para o formato da API não depender do `Page` do Spring.
+- **Interface web servida pelo próprio Spring:** os arquivos HTML, CSS e JS ficam em `static/` e vão dentro do mesmo `.jar` da API. Assim o site e a API têm o mesmo endereço, não precisa configurar CORS e não existe um segundo deploy.
+- **Carrinho no navegador:** o backend não tem carrinho. A lista de itens fica no `localStorage` do navegador e só vira pedido quando o cliente clica em "Finalizar pedido" (um único `POST /orders`).
+- **Validação nos dois lados:** o navegador avisa na hora (por exemplo, senha curta), mas quem realmente protege o sistema é o backend, porque a API pode ser chamada sem passar pelo site.
+- **Datas em UTC:** a aplicação sempre trabalha em UTC e o site converte para o horário de quem está vendo. Por isso, no banco, os horários aparecem 3 horas à frente do horário de Brasília.
 - **Idempotência na criação de pedidos:** o `POST /orders` aceita o header opcional `Idempotency-Key` (ex.: um UUID gerado pelo cliente). Se a mesma chave chegar de novo, a API devolve o pedido que já foi criado em vez de criar outro, o que protege contra duplo clique e retentativas. A chave é única por cliente (constraint `UNIQUE` no banco). Se duas requisições com a mesma chave chegarem ao mesmo tempo, o banco barra a segunda e a API devolve 409.
 
 ## Como executar
@@ -141,7 +172,9 @@ O `.env` está no `.gitignore`, então ele não vai para o GitHub.
 docker compose up --build
 ```
 
-Esse comando sobe a API e o PostgreSQL juntos. O Flyway cria as tabelas automaticamente ao iniciar, e a API fica disponível em `http://localhost:8080/api/v1`.
+Esse comando sobe a API e o PostgreSQL juntos. O Flyway cria as tabelas automaticamente ao iniciar. Quando o log mostrar que o Spring iniciou, abra o site em `http://localhost:8080` (a API fica em `http://localhost:8080/api/v1`).
+
+O banco começa **sem categorias e sem itens**, então o cardápio aparece vazio. O [passo a passo](#como-usar-o-site-passo-a-passo) mostra como cadastrá-los.
 
 Para parar, use `docker compose down`. Os dados do banco ficam guardados em um volume, então continuam lá na próxima vez. Para apagar tudo e começar do zero:
 
@@ -183,6 +216,91 @@ Os clientes são criados pelo `POST /api/v1/users`.
 
 > ⚠️ A senha acima serve **apenas para desenvolvimento**. Em produção, use um `JWT_SECRET` só seu e troque a senha do restaurante.
 
+### 5. Ver o banco no pgAdmin (opcional)
+
+O banco do Docker Compose fica acessível na sua máquina, só para você, na porta `5433` (a `5432` costuma estar ocupada por um PostgreSQL instalado no sistema). No pgAdmin, clique com o botão direito em **Servers → Register → Server** e preencha:
+
+| Campo | Valor |
+|---|---|
+| Name (aba General) | `Pede Aí (local)` |
+| Host name/address (aba Connection) | `localhost` |
+| Port | `5433` |
+| Maintenance database | `pedeai` |
+| Username e Password | `DB_USERNAME` e `DB_PASSWORD` do seu `.env` |
+
+Depois abra `pedeai → Schemas → public → Tables`, clique com o botão direito em uma tabela e escolha **View/Edit Data → All Rows**. As tabelas são `tb_user`, `tb_category`, `tb_menu_item`, `tb_order` e `tb_order_item`.
+
+> O pgAdmin serve para **olhar** os dados. Para criar itens e pedidos, use o site, porque ele passa pelas validações da API. Não altere a coluna de senha de `tb_user` à mão: ela guarda um hash BCrypt.
+
+## Como usar o site (passo a passo)
+
+O site é a forma mais fácil de usar o sistema. Ele tem dois tipos de usuário, e cada um vê um menu diferente.
+
+**Endereço:** `http://localhost:8080` (rodando local) ou [pede-ai-u4pm.onrender.com](https://pede-ai-u4pm.onrender.com/) (online; a primeira visita pode demorar uns 50 segundos, porque o plano gratuito "dorme").
+
+| Página | Quem usa | Para que serve |
+|---|---|---|
+| `/index.html` (Cardápio) | Cliente e visitante | Ver os itens, filtrar por categoria e montar o carrinho |
+| `/login.html` (Entrar) | Todos | Entrar na conta ou criar uma conta de cliente |
+| `/pedidos.html` (Meus pedidos) | Cliente | Acompanhar, ver os itens e cancelar pedidos |
+| `/painel.html` (Painel) | Restaurante | Ver todos os pedidos e avançar o status |
+| `/cardapio-admin.html` (Gerenciar cardápio) | Restaurante | Criar, editar e excluir categorias e itens |
+
+### Passo 1: o restaurante monta o cardápio
+
+Faça isso primeiro, porque o banco novo não tem nenhum item.
+
+1. Abra `/login.html`.
+2. No formulário **Entrar**, use `restaurante@pedeai.com` e `restaurante123`.
+3. Você cai no **Painel**. No menu do topo, clique em **Gerenciar cardápio**.
+4. Em **Nova categoria**, digite um nome (por exemplo, `Lanches`) e clique em **Adicionar categoria**. Repita para as outras (por exemplo, `Bebidas`).
+5. Em **Novo item**, preencha nome, descrição (opcional), preço e escolha a categoria. Clique em **Adicionar item**.
+6. Para mudar um item, clique em **Editar**, altere o que quiser e clique em **Salvar alterações**.
+7. Para tirar um item do ar sem apagá-lo, clique em **Marcar indisponível**. Ele continua aparecendo no cardápio, mas ninguém consegue pedi-lo.
+8. Clique em **Sair** quando terminar.
+
+### Passo 2: o cliente faz um pedido
+
+1. Abra `/login.html`. No formulário **Criar conta de cliente**, digite nome, email e uma senha com pelo menos 8 caracteres e clique em **Cadastrar**. O site já te leva para o cardápio, logado.
+2. Escolha uma categoria (ou deixe em **Todos**) e clique em **Adicionar** nos itens que quiser. Clicar de novo no mesmo item aumenta a quantidade.
+3. No quadro **Seu pedido**, use **+** e **−** para ajustar as quantidades. O total é atualizado na hora.
+4. Se quiser, escreva uma observação (por exemplo, `Sem cebola`).
+5. Clique em **Finalizar pedido**. Uma mensagem verde mostra o número do pedido.
+6. Abra **Meus pedidos** para acompanhar. Clique em **Ver itens** para ver o detalhe.
+7. Enquanto o status for **Recebido**, aparece o botão **Cancelar**. Depois que o restaurante começa o preparo, não dá mais para cancelar.
+
+> Quem não está logado consegue ver o cardápio e montar o carrinho. Ao clicar em **Finalizar pedido**, o site pede o login, e o carrinho continua lá depois.
+
+### Passo 3: o restaurante atende o pedido
+
+1. Entre como restaurante. O **Painel** lista todos os pedidos, do mais novo para o mais antigo, com o nome do cliente.
+2. Use o filtro **Status** para ver só uma etapa, e **Atualizar** para buscar pedidos novos.
+3. Clique em **Ver itens** para ver o que foi pedido e as observações.
+4. Clique no botão do pedido para avançar uma etapa por vez:
+
+| Status do pedido | Botão que aparece | Próximo status |
+|---|---|---|
+| Recebido | Iniciar preparo | Em preparo |
+| Em preparo | Saiu para entrega | Saiu para entrega |
+| Saiu para entrega | Marcar como entregue | Entregue |
+
+Pedidos **Entregues** ou **Cancelados** não têm mais botão.
+
+5. O cliente vê o status novo em **Meus pedidos** ao recarregar a página.
+
+### Dúvidas comuns
+
+| O que aconteceu | Por que e o que fazer |
+|---|---|
+| O cardápio está vazio | O banco novo não tem itens. Siga o **Passo 1**. |
+| "Não é possível remover uma categoria que possui itens" | Exclua ou mude os itens dessa categoria antes. |
+| Não consigo excluir um item | Se ele já foi pedido, use **Marcar indisponível**. |
+| O site voltou para a tela de login sozinho | O token vale 2 horas. Entre de novo. |
+| "Muitas tentativas" no login | O limite é de 5 tentativas por minuto. Espere um pouco. |
+| A senha do cadastro foi recusada | A senha precisa ter pelo menos 8 caracteres. |
+| O restaurante não vê o cardápio de compra | De propósito. O restaurante só usa o Painel e o Gerenciar cardápio. |
+| O carrinho sumiu depois de sair da conta | O carrinho é apagado ao clicar em **Sair**. |
+
 ## Testes
 
 ```bash
@@ -193,8 +311,8 @@ Esse comando roda todos os testes e gera o relatório de cobertura em `target/si
 
 | Tipo | Quantidade | O que testa |
 |---|---|---|
-| Unitários | 59 | As regras de negócio da camada de service, usando Mockito para isolar os repositories |
-| Integração | 40 | O fluxo completo (HTTP → segurança → controller → service → banco) com MockMvc e um PostgreSQL real rodando no Docker via Testcontainers |
+| Unitários | 51 | As regras de negócio da camada de service, usando Mockito para isolar os repositories (inclui o teste que sobe o contexto do Spring) |
+| Integração | 44 | O fluxo completo (HTTP → segurança → controller → service → banco) com MockMvc e um PostgreSQL real rodando no Docker via Testcontainers, incluindo a entrega das páginas do site sem token |
 
 **Cobertura:** 93% das linhas e 97% dos branches no projeto todo, e 100% das linhas e dos branches na camada de service.
 
@@ -355,6 +473,7 @@ Todos os erros devolvem a mesma estrutura. A lista `fields` só aparece nos erro
 - [x] Docker e Docker Compose
 - [x] CI com GitHub Actions
 - [x] Deploy no Render
+- [x] Interface web (cliente e restaurante)
 
 ## Autor
 
