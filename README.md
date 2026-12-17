@@ -355,7 +355,6 @@ Todos os erros devolvem a mesma estrutura. A lista `fields` só aparece nos erro
 - [x] Docker e Docker Compose
 - [x] CI com GitHub Actions
 - [x] Deploy no Render
-- [ ] Publicar a imagem Docker no GitHub Container Registry
 
 ## Autor
 
