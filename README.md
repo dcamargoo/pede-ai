@@ -11,8 +11,6 @@ API REST para gerenciar pedidos de delivery de um único restaurante, desenvolvi
 
 Não sabe por onde começar? Veja o [passo a passo de como usar o site](#como-usar-o-site-passo-a-passo).
 
-> ⏳ O deploy usa o plano gratuito do Render. Se ninguém acessar por um tempo, a aplicação "dorme", e a primeira requisição pode levar cerca de 50 segundos para responder. Depois disso ela responde normalmente. O banco de dados gratuito também é apagado depois de 30 dias.
-
 ## Sobre o projeto
 
 Restaurantes pequenos costumam receber pedidos por mensagem. O cardápio fica desatualizado, o total é calculado na mão e ninguém sabe em que etapa cada pedido está.
