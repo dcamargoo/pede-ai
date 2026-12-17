@@ -1,8 +1,12 @@
 # Pede Aí
 
+[![CI](https://github.com/dcamargoo/pede-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/dcamargoo/pede-ai/actions/workflows/ci.yml)
+
 API REST para gerenciar pedidos de delivery de um único restaurante, desenvolvida com **Java 21** e **Spring Boot 4**.
 
-> 🚧 **Em desenvolvimento.** O próximo passo é o deploy. Veja o [Roadmap](#roadmap).
+**Teste online:** [Swagger UI no Render](https://pede-ai-u4pm.onrender.com/swagger-ui.html)
+
+> ⏳ O deploy usa o plano gratuito do Render. Se ninguém acessar por um tempo, a aplicação "dorme", e a primeira requisição pode levar cerca de 50 segundos para responder. Depois disso ela responde normalmente. O banco de dados gratuito também é apagado depois de 30 dias.
 
 ## Sobre o projeto
 
@@ -53,6 +57,9 @@ O **Pede Aí** resolve isso centralizando o cardápio e os pedidos em uma API:
 | Testes | JUnit 5, Mockito, AssertJ, MockMvc, Testcontainers |
 | Documentação | springdoc-openapi (Swagger UI) |
 | Cobertura | JaCoCo |
+| Contêineres | Docker e Docker Compose |
+| CI/CD | GitHub Actions |
+| Deploy | Render |
 | Outros | Lombok, SLF4J / Logback |
 
 ## Arquitetura
@@ -193,6 +200,19 @@ Esse comando roda todos os testes e gera o relatório de cobertura em `target/si
 
 Escolhi o Testcontainers em vez de um banco em memória (como o H2) para que os testes rodem no mesmo banco usado pela aplicação.
 
+## CI/CD e deploy
+
+O fluxo de entrega é automático:
+
+```
+Pull request → CI (build e testes) → merge na main → Render builda o Docker e publica
+```
+
+- **CI:** o workflow [`ci.yml`](.github/workflows/ci.yml) roda no GitHub Actions a cada pull request e a cada push na `main`. Ele instala o Java 21 e executa `./mvnw verify`, o mesmo comando que roda os testes localmente.
+- **Deploy:** o Render usa o `Dockerfile` do projeto para construir a imagem e só publica a nova versão depois que o CI passa.
+- **Configuração:** o código só conhece os **nomes** das variáveis de ambiente (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_SECRET`). Os valores ficam no `.env` (local) ou no painel do Render (produção), então nenhum segredo vai para o repositório.
+- **Banco:** em produção, o PostgreSQL é um serviço separado do Render. O `docker-compose.yaml` serve apenas para rodar tudo na sua máquina.
+
 ## Documentação com Swagger
 
 Com a aplicação rodando, a documentação interativa da API fica em:
@@ -209,7 +229,7 @@ Nela dá para ver todos os endpoints, os campos de cada requisição, as respost
 3. Clique no botão **Authorize**, no topo da página, e cole **só o token**, sem escrever `Bearer`.
 4. Pronto: as próximas requisições já vão com o token.
 
-> ⚠️ Em produção, considere desligar o Swagger com `springdoc.swagger-ui.enabled=false` e `springdoc.api-docs.enabled=false`, para não expor a documentação da API publicamente.
+> ⚠️ O Swagger fica ligado no deploy de propósito, para qualquer pessoa conseguir testar o projeto. Em um sistema real, considere desligá-lo com `springdoc.swagger-ui.enabled=false` e `springdoc.api-docs.enabled=false`, para não expor a documentação da API publicamente.
 
 ## Endpoints da API
 
@@ -333,7 +353,9 @@ Todos os erros devolvem a mesma estrutura. A lista `fields` só aparece nos erro
 - [x] Documentação com Swagger / OpenAPI
 - [x] Idempotência na criação de pedidos
 - [x] Docker e Docker Compose
-- [ ] CI com GitHub Actions e deploy na AWS
+- [x] CI com GitHub Actions
+- [x] Deploy no Render
+- [ ] Publicar a imagem Docker no GitHub Container Registry
 
 ## Autor
 
